@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Box Game - WASD Control</title>
+<style>
+body {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  margin: 0;
+  background: #f0f0f0;
+  flex-direction: column;
+  font-family: Arial, sans-serif;
+}
+
+#game {
+  display: grid;
+  grid-template-columns: repeat(8, 50px);
+  grid-template-rows: repeat(8, 50px);
+  gap: 2px;
+  background: #ccc;
+  padding: 10px;
+  border: 2px solid #333;
+}
+
+.cell {
+  width: 50px;
+  height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+}
+
+.wall {
+  background: #444;
+}
+
+.floor {
+  background: #fff;
+}
+
+.player {
+  background: #0a0;
+}
+
+.box {
+  background: #fc0;
+}
+
+.goal {
+  background: #08f;
+}
+
+#info {
+  margin-bottom: 10px;
+  font-size: 18px;
+}
+</style>
+</head>
+<body>
+<div id="info">Steps: 0 | Level: 1</div>
+<div id="game"></div>
+
+<script>
+const game = document.getElementById('game');
+const info = document.getElementById('info');
+
+let level = 1;
+let steps = 0;
+
+// 第一关地图
+const map1 = [
+  [1,1,1,1,1,1,1,1],
+  [1,0,0,0,0,0,0,1],
+  [1,0,0,2,0,3,0,1],
+  [1,0,1,0,0,0,0,1],
+  [1,0,0,0,0,0,0,1],
+  [1,0,0,0,1,0,0,1],
+  [1,0,0,0,0,0,0,1],
+  [1,1,1,1,1,1,1,1]
+];
+
+let currentMap = JSON.parse(JSON.stringify(map1));
+let px = 2, py = 3;
+
+function draw() {
+  game.innerHTML = '';
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      const t = currentMap[r][c];
+      if (t === 1) cell.classList.add('wall');
+      else if (t === 0) cell.classList.add('floor');
+      else if (t === 2) cell.classList.add('player');
+      else if (t === 3) cell.classList.add('box');
+      else if (t === 4) cell.classList.add('goal');
+      game.appendChild(cell);
+    }
+  }
+  info.textContent = `Steps: ${steps} | Level: ${level}`;
+}
+
+function move(dr, dc) {
+  const nr = px + dr;
+  const nc = py + dc;
+  if (currentMap[nr][nc] === 0 || currentMap[nr][nc] === 4) {
+    currentMap[px][py] = 0;
+    px = nr; py = nc;
+    currentMap[px][py] = 2;
+    steps++;
+    draw();
+  } else if (currentMap[nr][nc] === 3) {
+    const nnr = nr + dr;
+    const nnc = nc + dc;
+    if (currentMap[nnr][nnc] === 0 || currentMap[nnr][nnc] === 4) {
+      currentMap[nnr][nnc] = 3;
+      currentMap[nr][nc] = 2;
+      currentMap[px][py] = 0;
+      px = nr; py = nc;
+      steps++;
+      draw();
+    }
+  }
+}
+
+// 这里就是 WASD 控制！
+document.addEventListener('keydown', e => {
+  if (e.key === 'w') move(-1, 0); // 上
+  if (e.key === 's') move(1, 0);  // 下
+  if (e.key === 'a') move(0, -1); // 左
+  if (e.key === 'd') move(0, 1);  // 右
+});
+
+draw();
+</script>
+</body>
+</html>

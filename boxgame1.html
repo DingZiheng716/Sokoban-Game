@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Sokoban 3 Levels with Monster</title>
+<style>
+  body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: #eee;
+    font-family: Arial, sans-serif;
+    padding: 20px;
+  }
+  #panel {
+    font-size: 22px;
+    margin-bottom: 10px;
+    font-weight: bold;
+  }
+  #map {
+    display: grid;
+    grid-template-columns: repeat(10, 40px);
+    gap: 2px;
+    background: #444;
+    padding: 10px;
+    border-radius: 6px;
+  }
+  .cell {
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+  }
+  .wall   { background: #222; }
+  .ground { background: #fff; }
+  .player { background: #2ecc71; }
+  .box    { background: #f39c12; }
+  .target { background: #3498db; }
+  .monster{ background: #e74c3c; }
+</style>
+</head>
+<body>
+<div id="panel">Level: 1 | Steps: 0</div>
+<div id="map"></div>
+
+<script>
+const panel = document.getElementById('panel');
+const mapDiv = document.getElementById('map');
+
+let level = 1;
+let steps = 0;
+let px, py;
+let mx, my;
+let map;
+
+const levels = [
+  // Level 1
+  [
+    [1,1,1,1,1,1,1,1,1,1],
+    [1,0,0,0,0,0,0,0,0,1],
+    [1,0,2,0,3,0,4,0,0,1],
+    [1,0,0,0,0,0,0,0,0,1],
+    [1,0,0,0,1,1,1,0,0,1],
+    [1,0,0,0,0,0,0,0,0,1],
+    [1,0,0,0,0,0,0,0,0,1],
+    [1,0,0,0,0,0,0,0,0,1],
+    [1,0,0,0,0,0,0,0,0,1],
+    [1,1,1,1,1,1,1,1,1,1]
+  ],
+  // Level 2
+  [
+    [1,1,1,1,1,1,1,1,1,1],
+    [1,0,0,0,0,0,0,0,0,1],
+    [1,0,2,0,3,0,4,0,0,1],
+    [1,0,0,0,3,0,0,0,0,1],
+    [1,0,0,0,1,1,1,0,0,1],
+    [1,0,0,0,0,0,0,0,0,1],
+    [1,0,5,0,0,0,0,0,0,1],
+    [1,0,0,0,0,0,0,0,0,1],
+    [1,0,0,0,0,0,0,0,0,1],
+    [1,1,1,1,1,1,1,1,1,1]
+  ],
+  // Level 3
+  [
+    [1,1,1,1,1,1,1,1,1,1],
+    [1,0,0,0,0,0,0,0,0,1],
+    [1,0,2,0,3,0,4,0,0,1],
+    [1,0,0,0,3,0,0,0,0,1],
+    [1,0,0,0,1,1,1,0,0,1],
+    [1,0,0,0,0,0,0,0,0,1],
+    [1,0,5,0,0,0,0,5,0,1],
+    [1,0,0,0,0,0,0,0,0,1],
+    [1,0,0,0,0,0,0,0,0,1],
+    [1,1,1,1,1,1,1,1,1,1]
+  ]
+];
+
+function startLevel(num) {
+  map = JSON.parse(JSON.stringify(levels[num-1]));
+  for(let r=0;r<10;r++){
+    for(let c=0;c<10;c++){
+      if(map[r][c]==2){px=r; py=c;}
+      if(map[r][c]==5){mx=r; my=c;}
+    }
+  }
+  render();
+}
+
+function render() {
+  mapDiv.innerHTML = '';
+  for(let r=0;r<10;r++){
+    for(let c=0;c<10;c++){
+      const d = document.createElement('div');
+      d.className = 'cell';
+      const t = map[r][c];
+      if(t==1) d.classList.add('wall');
+      else if(t==0) d.classList.add('ground');
+      else if(t==2) d.classList.add('player');
+      else if(t==3) d.classList.add('box');
+      else if(t==4) d.classList.add('target');
+      else if(t==5) d.classList.add('monster');
+      mapDiv.appendChild(d);
+    }
+  }
+  panel.textContent = `Level: ${level} | Steps: ${steps}`;
+}
+
+function movePlayer(dr, dc) {
+  const nr = px + dr;
+  const nc = py + dc;
+  if(map[nr][nc] === 0 || map[nr][nc] === 4){
+    map[px][py] = 0;
+    px = nr; py = nc;
+    map[px][py] = 2;
+    steps++;
+  }else if(map[nr][nc] === 3){
+    const nnr = nr + dr;
+    const nnc = nc + dc;
+    if(map[nnr][nnc] === 0 || map[nnr][nnc] === 4){
+      map[nnr][nnc] = 3;
+      map[nr][nc] = 2;
+      map[px][py] = 0;
+      px = nr; py = nc;
+      steps++;
+    }
+  }
+  render();
+  checkWin();
+  moveMonster();
+}
+
+function moveMonster() {
+  if(level === 1) return;
+  let best = 9999;
+  let br = mx, bc = my;
+  const dirs = [[-1,0],[1,0],[0,-1],[0,1]];
+  for(const [dr,dc] of dirs){
+    const r = mx + dr;
+    const c = my + dc;
+    if(map[r][c]!==0 && map[r][c]!==2) continue;
+    const dist = Math.abs(r-px)+Math.abs(c-py);
+    if(dist < best){
+      best = dist;
+      br = r; bc = c;
+    }
+  }
+  if(map[br][bc] === 2){
+    alert('Game Over! Monster caught you!');
+    startLevel(level);
+    return;
+  }
+  if(map[br][bc] === 0){
+    map[mx][my] = 0;
+    mx = br; my = bc;
+    map[mx][my] = 5;
+    render();
+  }
+}
+
+function checkWin() {
+  let allDone = true;
+  for(let r=0;r<10;r++){
+    for(let c=0;c<10;c++){
+      if(map[r][c] === 4) allDone = false;
+    }
+  }
+  if(allDone){
+    setTimeout(()=>{
+      alert('Level Complete!');
+      level++;
+      steps=0;
+      if(level>3) {
+        alert('You Beat All 3 Levels! Congratulations!');
+        level=1;
+      }
+      startLevel(level);
+    },300);
+  }
+}
+
+document.addEventListener('keydown', e=>{
+  if(e.key==='w') movePlayer(-1,0);
+  if(e.key==='s') movePlayer(1,0);
+  if(e.key==='a') movePlayer(0,-1);
+  if(e.key==='d') movePlayer(0,1);
+});
+
+startLevel(1);
+</script>
+</body>
+</html>
